@@ -1,0 +1,447 @@
+<!-- Autores:
+    - Brandon Calderon Cubero
+    - Esteban Solano Araya
+    - Gerardo Gomez Brenes
+    - Pamela Fernandez Mora
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <script src="backtracking.js" charset="utf-8"></script>
+        <script src="aestrella.js" charset="utf-8"></script>
+        <link rel="stylesheet" href="style.css"></link>
+        <title>PRY1 - Backtracking</title>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+            const botonTamano = document.getElementById('generar');
+            const contenedorImagenes = document.querySelector(".contenedor_imagenes");
+            const botonMezclar = document.getElementById('mezclar');
+            const botonBacktracking = document.getElementById('backtracking');
+            const botonAestrella = document.getElementById('a*');
+            const sleepNow = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
+            var imagenSeleccionada = document.querySelectorAll("#img1");
+            var tablero = [];
+            var tamano = 3;
+            var decremento = 0.3;
+            var decrementoImg = 0.3;
+            var casillaActual = 0;
+            var fichaVacia = 0
+            var nombreImagen = ""
+            var piezas = []
+            var agregarGris = true;
+            var dicTamDiv = {3 : "502px", 4 : "501.5px", 5 : "503px", 6 : "508px", 7 : "507px",
+                8 : "506.5px", 9 : "508px", 10 : "505.5px", 11 : "507.5px", 12 : "508px", 13 : "510px",
+                14 : "507px", 15 : "507px", 16 : "513px", 17 : "517px", 18 : "509px", 19 : "518px", 20 : "502px"};
+            var ruta_Backtracking = []
+            var ruta_Aestrella = []
+            /**
+             * Crea matriz tablero segun variable tamano y lo guarda en la variable tablero
+             * @returns 
+             */
+            function crearTablero(){
+                tablero.splice(0, tablero.length);
+                for (let f = 0; f < tamano; f++) {
+                    tablero[f] = [];
+                    for (let c = 0; c < tamano; c++) {
+                        tablero[f][c] = f*tamano + c + 1;
+                    }
+                }
+                tablero[tamano-1][tamano-1] = 0;
+                return tablero;
+            }
+            /**
+             * Hace display del tablero 
+             */
+            function mostrarTablero(){
+                let tablero = crearTablero();
+                for (let f = 0; f < tamano; f++) {
+                    for (let c = 0; c < tamano; c++) {
+                        let casilla = document.createElement("div");
+                        casilla.id = (f*tamano + c).toString();
+                        let num = tablero[f][c];
+                        casilla.innerHTML = num;
+                        casilla.classList.add("casilla");
+                        casilla.style.height = ((99-decremento) / tamano).toString() + "%";
+                        casilla.style.width = ((99-decremento) / tamano).toString() + "%";
+                        document.querySelector(".tablero").append(casilla);
+                    }
+                }
+            }
+            /**
+             * Limpia todas las casillas correspondientes a tablero
+             */
+            function limpiarTablero(){
+                let casillas = document.querySelectorAll(".casilla");
+                casillas.forEach(casilla => {
+                    casilla.remove();
+                });
+            }
+            /**
+             * Se encarga de cambiar las variables imagenSeleccionada y nombreImagen segun la imagen seleccionada
+             */
+            document.getElementById("img1").onclick = function() {
+                imagenSeleccionada = document.querySelectorAll("#img1");
+                nombreImagen = "tec"
+            };
+            document.getElementById("img2").onclick = function() {
+                imagenSeleccionada = document.querySelectorAll("#img2");
+                nombreImagen = "brain"
+            };
+            document.getElementById("img3").onclick = function() {
+                imagenSeleccionada = document.querySelectorAll("#img3");
+                nombreImagen = "michi"
+            };
+            document.getElementById("img4").onclick = function() {
+                imagenSeleccionada = document.querySelectorAll("#img4");
+                nombreImagen = "elmo"
+            };
+            document.getElementById("img5").onclick = function() {
+                imagenSeleccionada = document.querySelectorAll("#img5");
+                nombreImagen = "nina"
+            };
+            document.getElementById("img6").onclick = function() {
+                imagenSeleccionada = document.querySelectorAll("#img6");
+                nombreImagen = "pepe"
+            };
+            /**
+             * Genera las piezas de la imagen para cada casilla de acuerdo a la imagen selccionada.
+             */          
+            function obtenerPiezas() {
+                piezas = [];
+                tamano = document.getElementById("tamano").value;
+                decrementoImg = 0.001 * (tamano-3);
+                let canvas = document.createElement("canvas");
+                let context = canvas.getContext("2d");
+                let img = new Image();
+                img.src = imagenSeleccionada[0].src;
+
+                let anchoImg = img.width / tamano - (decrementoImg*2);
+                let altoImg = img.height / tamano - (decrementoImg*2);
+                for (let c = 0; c < tamano; c++) {
+                    for (let f = 0; f < tamano; f++) {
+                        let x = f * anchoImg;
+                        let y = c * altoImg;
+                        canvas.width = anchoImg;
+                        canvas.height = altoImg;
+                        context.drawImage(img, x, y, anchoImg, altoImg, 0, 0, anchoImg, altoImg);
+                        let pieza = new Image();
+                        pieza.src = canvas.toDataURL();
+                        piezas.push(pieza);
+                    }
+                }
+            }
+            /**
+             * Muestra la imagen seleccionada en el tablero
+             */
+            function mostrarImagen(){
+                let casillas = document.querySelectorAll(".casilla");
+                let tableroo = document.querySelectorAll(".tablero")[0];
+                let tamValue = dicTamDiv[tamano];
+                let i = 0;
+                casillas.forEach(casilla => {
+                    if (parseInt(casilla.innerHTML, 10) == "0" && agregarGris) {
+                        casilla.style.backgroundImage = "";
+                        casilla.style.backgroundColor = "grey";
+                    } else {
+                        casilla.style.backgroundImage = "url(" + piezas[i].src + ")";
+                        casilla.style.backgroundSize = "cover";
+                        casilla.style.backgroundPosition = "center";
+                        tamValue = dicTamDiv[tamano];
+                        tableroo.style.height = tamValue;
+                        tableroo.style.width = tamValue;
+                    }
+                    i++;
+                });
+            }
+
+            /**
+             * Limpia el tablero y resetea las variables para generar un nuevo tablero
+             * de acuerdo a la imagen seleccionada y el tamaño
+             */
+            botonTamano.addEventListener("click", () =>{
+                if (nombreImagen == "") {
+                    alert("Seleccione una imagen");
+                    return;
+                }
+                limpiarTablero();
+                agregarGris = true;
+                tamano = document.getElementById("tamano").value;
+                decremento = 0.3156 * (tamano-3);
+                casillaActual = (tamano*tamano)-1;
+                obtenerPiezas();
+                mostrarTablero();
+                mostrarImagen();
+                obtenerTableroActual();
+                agregarGris = false;
+                fichaVacia = 0
+            });
+            /**
+             * Mezcla el tablero. Haciendo una cantidad de movimientos random.
+             */
+            function mezclarTablero(){
+                var cantidadMovimientos = Math.floor(Math.random() * (20 - 10 + 1)) + 10;
+                //console.log(cantidadMovimientos);
+                agregarGris = false;
+                mostrarImagen();
+
+                let opciones_movimientos = ["arriba", "abajo", "izq", "der"];
+
+                for (let i = 0; i < cantidadMovimientos; i++){
+                    if (casillaActual % tamano == 1) {
+                        opciones_movimientos = ["arriba", "abajo", "izq", "izq"];
+                    } if (casillaActual % tamano == 0) {
+                        opciones_movimientos = ["arriba", "abajo", "der", "abajo"];
+                    } if (casillaActual <= tamano) {
+                        opciones_movimientos = ["abajo", "izq", "der", "der"];
+                    } else {
+                        opciones_movimientos = ["arriba", "abajo", "izq", "der"];
+                    }
+                    movimiento_random = opciones_movimientos[Math.floor(Math.random() * (4))];
+                    moverCasilla(movimiento_random);
+                }
+            }
+            /**
+             * Obtiene el tablero actual de acuerdo al html y actualiza la variable tablero.
+             */
+            function obtenerTableroActual(){
+                let casillas = document.querySelectorAll(".casilla");
+                let filas = 0;
+                let columnas = 0;
+                let num = 0;
+                casillas.forEach(casilla => {
+                    num = parseInt(casilla.innerHTML, 10);
+                    if (num == tamano*tamano) {
+                        num = 0;
+                    }
+                    tablero[filas][columnas] = num;
+                    columnas++;
+                    if (columnas == tamano) {
+                        filas++;
+                        columnas = 0;
+                    }
+                });
+                return tablero;
+            }
+            /**
+             * Obtiene la posicion del cero de acuerdo al tablero.
+             */
+            function obtenerPosicionCero(tablero) {
+                for (let i = 0; i < tablero.length; i++) {
+                    for (let j = 0; j < tablero[i].length; j++) {
+                        if (tablero[i][j] == 0) {
+                            return [i,j];
+                        }
+                    }
+                }
+            }
+            /**
+             * Obtiene el movimiento realizado de acuerdo a un tablero padre y uno hijo.
+             */
+            function obtenerMovimiento(padre, hijo) {
+                let ceroPadre = obtenerPosicionCero(padre);
+                let ceroHijo = obtenerPosicionCero(hijo);
+                if (ceroPadre[0] == ceroHijo[0]) { // Horizontal
+                    if (ceroPadre[1] == ceroHijo[1] + 1) {
+                        return "izq";
+                    } else if (ceroPadre[1] == ceroHijo[1] - 1) {
+                        return "der";
+                    }
+                } else if (ceroPadre[1] == ceroHijo[1]) { // Vertical
+                    if (ceroPadre[0] == ceroHijo[0] + 1) {
+                        return "arriba";
+                    } else if (ceroPadre[0] == ceroHijo[0] - 1) {
+                        return "abajo";
+                    }
+                }
+            }
+            /**
+             * Mezcla el tablero de acuerdo a la imagen seleccionada y el tamaño.
+             */
+            botonMezclar.addEventListener("click", () => {
+                if (nombreImagen == "") {
+                    alert("Seleccione una imagen");
+                    return;
+                }
+                limpiarTablero();
+                agregarGris = true;
+                tamano = document.getElementById("tamano").value;
+                decremento = 0.3156 * (tamano-3);
+                casillaActual = (tamano*tamano)-1;
+                fichaVacia = 0
+                obtenerPiezas();
+                mostrarTablero();
+                mostrarImagen();
+                agregarGris = false;
+                mezclarTablero();
+                obtenerTableroActual();
+            });
+            /**
+             * Realiza el backtracking y muestra la ruta en el tablero.
+             */
+            botonBacktracking.addEventListener("click", () => {
+                if (nombreImagen == "") {
+                    alert("Seleccione una imagen");
+                    return;
+                }
+                tablero = obtenerTableroActual();
+                let tableroInicio = tablero;
+                ruta_Backtracking = [];
+                ruta_Backtracking = backtrackingMain(tableroInicio, tamano);
+                mostrarRuta(ruta_Backtracking)
+                console.log(ruta_Backtracking);
+            });
+            /**
+             * Realiza el A* y muestra la ruta en el tablero.
+             */
+            botonAestrella.addEventListener("click", () => {
+                if (nombreImagen == "") {
+                    alert("Seleccione una imagen");
+                    return;
+                }
+                tablero = obtenerTableroActual();
+                let tableroInicio = tablero;
+                ruta_Aestrella = [];
+                ruta_Aestrella = a_starMain(tableroInicio, tamano);
+                mostrarRuta(ruta_Aestrella)
+                console.log(ruta_Aestrella);
+            });
+            /**
+             * Muestra la ruta en el tablero.
+             */
+            async function mostrarRuta(ruta) {
+                let padre = ruta[ruta.length-1][1];
+                let hijo = []
+                let movimiento = "";
+                for (let i = ruta.length-1; i >= 0; i--) {
+                    await sleepNow(1000)
+                    tablero = ruta[i][1];
+                    movimiento = obtenerMovimiento(padre, tablero);
+                    moverCasilla(movimiento);
+                    padre = tablero;
+                }
+            }
+            /**
+             * Cambia la imagen de una casilla por la imagen de otra casilla.
+             */
+            function changeImage(casillaModificar, actual){
+                actual.style.backgroundImage = casillaModificar.style.backgroundImage;
+                casillaModificar.style.backgroundImage = "";
+                casillaModificar.style.backgroundColor = "grey";
+            }
+            /**
+             * Mueve la casilla segun la direccion indicada por el usuario.
+             */
+            function moverCasilla(direccion){
+                let casilla = document.getElementById(casillaActual.toString());
+                let casillaArriba = document.getElementById((casillaActual-parseInt(tamano, 10)).toString());
+                let casillaAbajo = document.getElementById((casillaActual+parseInt(tamano, 10)).toString());
+                let casillaIzq = document.getElementById((casillaActual-1).toString());
+                let casillaDer = document.getElementById((casillaActual+1).toString());
+
+                if (direccion == "arriba" && casillaArriba != null) {
+                    casilla.innerHTML = casillaArriba.innerHTML;
+                    casillaArriba.innerHTML = fichaVacia.toString();
+                    changeImage(casillaArriba, casilla);
+                    casillaActual -= parseInt(tamano, 10);
+
+                } else if (direccion == "abajo" && casillaAbajo != null) {
+                    casilla.innerHTML = casillaAbajo.innerHTML;
+                    casillaAbajo.innerHTML = fichaVacia.toString();
+                    changeImage(casillaAbajo, casilla);
+                    casillaActual += parseInt(tamano, 10);
+
+                } else if (direccion == "izq" && casillaIzq != null) {
+                    if (casillaActual % tamano != 0) {
+                        casilla.innerHTML = casillaIzq.innerHTML;
+                        casillaIzq.innerHTML = fichaVacia.toString();
+                        changeImage(casillaIzq, casilla);
+                        casillaActual -= 1;
+                    }
+                    
+                } else if (direccion == "der" && casillaDer != null) {
+                    if (casillaActual % tamano != (2 + (tamano-3))) {
+                        casilla.innerHTML = casillaDer.innerHTML;
+                        casillaDer.innerHTML = fichaVacia.toString();
+                        changeImage(casillaDer, casilla);
+                        casillaActual += 1;
+                    }
+                
+                } else {
+
+                }
+            }
+            /**
+             * Obtiene la direccion del movimiento según el input del usuario.
+             */
+            document.addEventListener("keyup", (evento) => {
+                if (evento.code == "ArrowUp") {
+                    moverCasilla("arriba");
+                } else if (evento.code == "ArrowDown") {
+                    moverCasilla("abajo");
+                } else if (evento.code == "ArrowLeft") {
+                    moverCasilla("izq");
+                } else if (evento.code == "ArrowRight") {
+                    moverCasilla("der");
+                } else {
+
+                }
+            })
+
+            mostrarTablero();
+        });
+
+        </script>
+    </head>
+    <body>
+        <div class="cabecera">
+            <h1 class="titulo">PRY1 - Puzzle-N</h1>
+        </div>
+
+        <div class="contenedor_imagenes">
+            <img src="imagenes/tec.jpg" id="img1"></img>
+            <img src="imagenes/brain.jpg" id="img2"></img>
+            <img src="imagenes/michi.jpg" id="img3"></img>
+            <img src="imagenes/elmo.jpg" id="img4"></img>
+            <img src="imagenes/nina.jpg" id="img5"></img>
+            <img src="imagenes/pepe.jpg" id="img6"></img>
+        </div>
+
+        <div class="contenedor_juego">
+            <div class="eleccion_tamano">
+                <label for="tamano">Elegir tamaño de puzzle:</label>
+                <select id="tamano">
+                    <option value="3">3x3</option>
+                    <option value="4">4x4</option>
+                    <option value="5">5x5</option>
+                    <option value="6">6x6</option>
+                    <option value="7">7x7</option>
+                    <option value="8">8x8</option>
+                    <option value="9">9x9</option>
+                    <option value="10">10x10</option>
+                    <option value="11">11x11</option>
+                    <option value="12">12x12</option>
+                    <option value="13">13x13</option>
+                    <option value="14">14x14</option>
+                    <option value="15">15x15</option>
+                    <option value="16">16x16</option>
+                    <option value="17">17x17</option>
+                    <option value="18">18x18</option>
+                    <option value="19">19x19</option>
+                    <option value="20">20x20</option>
+                </select>
+                <div class="boton" id="generar">Generar</div>
+            </div>
+
+            <div class="tablero"></div>
+
+            <div class="contenedor_botones">
+                <div class="boton" id="mezclar">Mezclar</div>
+                <div class="boton" id="backtracking">Backtracking</div>
+                <div class="boton" id="a*">A*</div>
+            </div>
+
+        </div>
+    </body>
+</html>
